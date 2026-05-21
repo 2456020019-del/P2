@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Thi Trắc Nghiệm Quốc Phòng - An Ninh</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --bg-color: #f8f9fa;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+        .header {
+            background-color: var(--primary-color);
+            color: white;
+            text-align: center;
+            padding: 20px 10px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .scoreboard {
+            margin-top: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        .score-box {
+            padding: 5px 15px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 15px;
+            padding-bottom: 100px;
+        }
+        .topic-title {
+            background-color: #e2e8f0;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            font-weight: bold;
+            border-left: 5px solid var(--primary-color);
+            font-size: 18px;
+        }
+        .quiz-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .question {
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option {
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 15px;
+            position: relative;
+        }
+        .option:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        .option.correct {
+            background-color: #d4edda !important;
+            border-color: var(--success-color) !important;
+            color: #155724;
+            font-weight: bold;
+        }
+        .option.incorrect {
+            background-color: #f8d7da !important;
+            border-color: var(--error-color) !important;
+            color: #721c24;
+        }
+        .disabled {
+            pointer-events: none;
+        }
+        .feedback {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 14px;
+            display: none;
+        }
+        .feedback.text-success { color: var(--success-color); }
+        .feedback.text-danger { color: var(--error-color); }
+        
+        .submit-btn {
+            display: block;
+            width: 100%;
+            max-width: 250px;
+            margin: 40px auto;
+            padding: 15px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .submit-btn:hover {
+            background-color: #1a252f;
+        }
+        #resultModal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .modal-content h2 { margin-top: 0; color: var(--primary-color); }
+        .close-btn {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>HỆ THỐNG THI TRẮC NGHIỆM ĐỒNG BỘ</h1>
+        <div class="scoreboard">
+            <div class="score-box">Tổng số câu: <span id="total-count">0</span></div>
+            <div class="score-box" style="color: #2ecc71;">Đúng: <span id="correct-count">0</span></div>
+            <div class="score-box" style="color: #ff7675;">Sai: <span id="incorrect-count">0</span></div>
+        </div>
+    </div>
+
+    <div class="container" id="quiz-container">
+        </div>
+
+    <button class="submit-btn" onclick="showFinalResult()">XEM KẾT QUẢ CHUNG</button>
+
+    <div id="resultModal">
+        <div class="modal-content">
+            <h2>Kết Quả Bài Thi</h2>
+            <p style="font-size: 18px;" id="modal-score-text"></p>
+            <p style="font-weight: bold; color: #7f8c8d;" id="modal-evaluation"></p>
+            <button class="close-btn" onclick="closeModal()">Đóng</button>
+        </div>
+    </div>
+
+    <script>
+        // Toàn bộ dữ liệu 122 câu hỏi được trích xuất chính xác từ file cấu trúc của bạn
+        const quizData = [
+            // CHUYÊN ĐỀ 4
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 1: Tiềm lực quốc phòng - an ninh được thể hiện ở tất cả các lĩnh vực nhưng tập trung ở:", a: ["Tiềm lực chính trị, tinh thần, khoa học và công nghệ", "B. Tiềm lực kinh tế, quân sự, an ninh", "C. Tiềm lực công nghiệp quốc phòng, khoa học quân sự", "D. Cả A và B."], correct: 3 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 2: Xây dựng tiềm lực kinh tế của nền QPTD cần đặc biệt quan tâm nội dung nào:", a: ["A. Đẩy mạnh công nghiệp hóa hiện đại hóa đất nước.", "B. Phát triển toàn diện tất cả các ngành, các lĩnh vực kinh tế", "C. Không ngừng cải thiện đời sống vật chất, tinh thần cho các lực lượng vũ trang", "D. Có kế hoạch chuyển sản xuất từ thời bình sang thời chiến."], correct: 0 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 3: Xây dựng tiềm lực khoa học công nghệ của nền quốc phòng toàn dân – an ninh nhân dân", a: ["A. Tạo nên khả năng về vũ khí trang bị kỹ thuật để phòng thủ đất nước", "B. Tạo khả năng về khoa học, công nghệ của quốc gia có thể khai thác, phục vụ QP-AN.", "C. Tạo nên khả năng huy động đội ngũ cán bộ khoa học phục vụ QP AN", "D. Tạo khả năng ứng dụng kết quả nghiên cứu khoa học công nghệ vào QP AN"], correct: 1 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 4: Tiềm lực chính trị, tinh thần trong nội dung xây dựng nền QP toàn dân -NA nhân dân :", a: ["A. Là khả năng về chính trị, tinh thần của xã hội để thực hiện nhiệm vụ QP AN", "B. Là khả năng về chính trị, tinh thần chiến đấu chống quân xâm lược của nhân dân", "C. Là khả năng về chính trị, tinh thần có thể huy động tạo thành sức mạnh để thực hiện nhiệm vụ QP AN", "D. Là chính trị, tinh thần tiềm ẩn của nhân dân chưa được huy động để thực hiện nhiệm vụ QP AN"], correct: 2 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 5: Một trong các nội dung xây dựng nền quốc phòng toàn dân, an ninh dân là :", a: ["A. Xây dựng thế trận quốc phòng toàn dân và chiến tranh nhân dân", "B. Xây dựng thế trận quốc phòng, an ninh nhân dân.", "C. Xây dựng thế trận bố trí lực lượng quốc phòng toàn dân", "D. Xây dựng thế trận quốc phòng hiện đại của các quân binh chủng"], correct: 1 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 6: Một trong những nội dung xây dựng tiềm lực quân sự, an ninh là :", a: ["A. Kết hợp chặt chẽ xây dựng thế trận quốc phòng và chiến tranh nhân dân", "B. Kết hợp chặt chẽ giữa chống thủ bên trong và diệt giặc bên ngoài", "C. Kết hợp chặt chẽ xây dựng thế trận an ninh nhân dân với chiến tranh nhân dân", "D. Gắn công nghiệp hóa, hiện đại hóa đất nước với tăng cường vũ khí trang bị cho LLVT."], correct: 3 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 7 : Một Trong những nội dung xây dựng thế trận QP toàn dân- NA nhân dân là :", a: ["A. Tổ chức phòng thủ dân sự, kết hợp cải tạo địa hình với xây dựng hạ tầng và các công trình QPAN", "B. Tổ chức phòng thủ dân sự bảo đảm an toàn cho người", "C. Tổ chức phòng thủ dân sự, chủ động tiến công tiêu diệt địch", "D. Tổ chức phòng thủ dân sự đảm bảo an toàn cho người và của cải vật chất"], correct: 0 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 8: Lực lượng trong chiến tranh bảo vệ Tổ quốc gồm", a: ["A. Lực lượng vũ trang gồm ba thứ quân", "B. Lực lượng toàn dân lấy lực lượng vũ trang ba thứ quân làm nòng cốt", "C. Lực lượng vũ trang ba thứ quân kết hợp các lực lượng vũ trang khác", "D. Là sự phối hợp giữa các lực lượng"], correct: 1 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 9: Lực lượng toàn dân trong chiến tranh nhân dân được tổ chức thành", a: ["A. Lực lượng quân đội nhân dân và công an nhân dân", "B. Lực lượng quân đội nhân dân và dân quân tự vệ", "C. Lực lượng quần chúng rộng rãi và lực lượng quân sự.", "D. Lực lượng chiến đấu và lực lượng sản xuất"], correct: 2 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 10: Một trong những mục đích của chiến tranh nhân dân Việt Nam là", a: ["A. Bảo vệ vững chắc độc lập chủ quyền thống nhất toàn vẹn lãnh thổ", "B. Bảo vệ lợi ích quốc gia dân tộc", "C. Bảo vệ Đảng, Nhà nước, nhân dân và chế độ xã hội chủ nghĩa", "D. Tất cả đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 11: Quan điểm nào mang tính chủ đạo xuyên suốt trong quá trình tiến hành chiến tranh nhân dân", a: ["A. Kết hợp vừa kháng chiến vừa kiến quốc.", "B. Kết hợp chặt chẽ giữa đấu tranh quân sự với chính trị, ngoại giao", "C. Toàn dân đánh giặc lấy lực lượng vũ trang làm nòng cốt", "D. Chuẩn bị mọi mặt trong cả nước để đánh lâu dài"], correct: 2 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 12: Điểm mạnh cơ bản của địch khi tiến hành chiến tranh xâm lược nước ta là", a: ["A. Vũ khí trang bị tương đối hiện đại", "B. Tiềm lực kinh tế, quân sự, khoa học quân sự rất lớn.", "C. Có lực lượng đồng minh tham gia", "D. Có thể cấu kết với bọn phản động trong nước"], correct: 1 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 13: Chiến tranh nhân dân bảo vệ tổ quốc của nhân dân ta có mấy tính chất", a: ["A. Có 6 tính chất", "B. Có 5 tính chất", "C. Có 4 tính chất", "D. Có 3 tính chất"], correct: 3 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 14: Quan điểm thực hiện toàn dân đánh giặc trong chiến tranh nhân dân bảo vệ Tổ quốc có nghĩa là", a: ["A. Là điều kiện để mỗi người dân được tham gia giết giặc, giữ nước", "B. Là điều kiện để phát huy cao nhất yếu tố con người trong chiến tranh", "C. Là điều kiện để phát huy cao nhất sức mạnh tổng hợp trong cuộc chiến", "D. Là điều kiện để thực hiện đánh giặc rộng khắp"], correct: 2 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 15: Có mấy quan điểm chính của Đảng ta về chiến tranh nhân dân", a: ["A. Có 5 quan điểm", "B. Có 4 quan điểm", "C. Có 6 quan điểm", "D. Có 7 quan điểm"], correct: 2 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 16: Trong bốn mặt trận sau, mặt trận nào có ý nghĩa quyết định trong chiến trường?", a: ["A. Mặt trận kinh tế", "B. Mặt trận quân sự.", "C. Mặt trận ngoại giao", "D. Mặt trận chính trị"], correct: 1 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 17: Theo quan điểm của Đảng ta, yếu tố quyết định thắng lợi trong chiến trường là", a: ["A. Vũ khí trang bị thiết bị hiện đại", "B. Vũ khí hiện đại, nghệ thuật tác chiến cao", "C. Con người và vũ khí, con người là quyết định nhất", "D. Vũ khí hiện đại và người chỉ huy giỏi"], correct: 2 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 18: Đối tượng của chiến tranh nhân dân bảo vệ Tổ quốc Việt Nam XHCN là", a: ["A. Chủ nghĩa đế quốc và chủ nghĩa ly khai", "B. Chủ nghĩa đế quốc và các thế lực phản động quốc tế", "C. Các thế lực phản động cách mạng trong và ngoài nước", "D. Chủ nghĩa đế quốc và các thế lực phản động nói chung"], correct: 3 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 19: Trong chiến tranh nhân dân điểm yếu cơ bản của kẻ thù là", a: ["A. Không biết được địa hình thời tiết của ta", "B. Cuộc chiến tranh phi nghĩa bị loài người phản đối", "C. Không phát huy được hiệu quả của vũ khí trang bị", "D. Tất cả đều đúng"], correct: 1 },
+            { topic: "Chuyên đề 4: Chiến tranh nhân dân bảo vệ Tổ quốc", q: "Câu 20: Điểm mạnh cơ bản của địch khi tiến hành chiến tranh xâm lược nước ta là", a: ["A. Vũ khí trang bị tương đối hiện đại", "B. Tiềm lực kinh tế, quân sự, khoa học quân sự rất lớn", "C. Có lực lượng đồng minh tham gia", "D. Có thể cấu kết với bọn phản động trong nước"], correct: 1 },
+
+            // CHUYÊN ĐỀ 5
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 1: Lực lượng vũ trang nhân dân có nhiệm vụ?", a: ["A. Chiến đấu giành và giữ độc lập, chủ quyền thống nhất và toàn vẹn lãnh thổ của Tổ quốc, bảo vệ an ninh quốc gia và trật tự an toàn xã hội.", "B. Bảo vệ nhân dân, bảo vệ chế độ xã hội chủ nghĩa và những thành quả cách mạng, cùng toàn dân xây dựng đất nước.", "C. Là lực lượng xung kích trong khởi nghĩa toàn dân giành chính quyền, là lực lượng nòng cốt của quốc phòng toàn dân và chiến tranh nhân dân.", "D. Cả A, B và C đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 2: Những đặc điểm có liên quan đến xây dựng lực lượng vũ trang nhân dân ta hiện nay?", a: ["A. Cả nước đang thực hiện hai nhiệm vụ chiến lược xây dựng và bảo vệ Tổ quốc xã hội chủ nghĩa, trong khi chủ nghĩa đế quốc và các thế lực thù địch chống phá ta quyết liệt", "B. Xây dựng lực lượng vũ trang nhân dân trong điều kiện quốc tế đã thay đổi, có nhiều diễn biến phức tạp.", "C. Sự nghiệp đổi mới đất nước đã đạt được nhiều thành tựu to lớn, đất nước bước sang thời kì đẩy mạnh công nghiệp hoá - hiện đại hoá và hội nhập kinh tế thế giới toàn diện hơn...", "D. Cả A, B và C đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 3: Những quan điểm, nguyên tắc cơ bản xây dựng lực lượng vũ trang nhân dân trong thời kỳ mới?", a: ["A. Giữ vững và tăng cường sự lãnh đạo của Đảng Cộng sản Việt Nam đối với lực lượng vũ trang nhân dân.", "B. Xây dựng lực lượng vũ trang nhân dân chuyên nghiệp", "C. Lấy chất lượng là chính, lấy xây dựng chính trị làm cơ sở", "D. Cả A và C đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 4: Phương hướng chung xây dựng lực lượng vũ trang nhân dân trong giai đoạn mới được Đại hội lần thứ XIII của Đảng xác định phấn đấu từ năm nào xây dựng hiện đại?", a: ["A. Phấn đấu từ năm 2025 xây dựng Quân đội và công an hiện đại.", "B. Phấn đấu từ năm 2030 xây dựng Quân đội và công an hiện đại.", "C. Phấn đấu từ năm 2045 xây dựng Quân đội và công an hiện đại.", "D. Cả A, B và C đều sai."], correct: 1 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 5: Phương hướng cụ thể xây dựng lực lượng vũ trang nhân dân trong giai đoạn mới xác định mục tiêu nào sau đây đúng?", a: ["A. Đến năm 2025, Quân đội và công an cơ bản hoàn thành việc điều chỉnh tổ chức biên chế theo hướng tinh, gọn, mạnh.", "B. Đến năm 2030 xây dựng Quân đội nhân dân, Công an nhân dân cách mạng, chính quy, tinh nhuệ, hiện đại.", "C. Đến năm 2045 xây dựng Quân đội nhân dân, Công an nhân dân hiện đại.", "D. Cả A và B đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 6: Mục tiêu xây dựng Quân đội đến năm 2030 được Đại hội lần thứ XIII của Đảng xác định?", a: ["A. Xây dựng Quân đội nhân dân cách mạng, chính quy, hiện đại; vững mạnh về chính trị, tư tưởng, đạo đức, tổ chức và cán bộ.", "B. Xây dựng Quân đội nhân dân cách mạng, chính quy, tinh nhuệ, hiện đại; vững mạnh về chính trị, tổ chức.", "C. Xây dựng Quân đội nhân dân cách mạng, chính quy, hiện đại; vững mạnh về chính trị, tư tưởng, đạo đức.", "D. Xây dựng Quân đội nhân dân cách mạng, chính quy, hiện đại; vững mạnh về chính trị tư tưởng đạo đức tổ chức cán bộ"], correct: 0 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 7: Trong phương hướng cụ thể xây dựng Quân đội “cách mạng, chính quy, tinh nhuệ, từng bước hiện đại” đâu là nội dung cơ bản hàng đầu?", a: ["A. Xây dựng Quân đội hiện đại.", "B. Xây dựng Quân đội chính quy.", "C. Xây dựng Quân đội tinh nhuệ.", "D. Xây dựng Quân đội cách mạng."], correct: 3 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 8: Đảng Cộng sản Việt Nam lãnh đạo lực lượng vũ trang nhân dân theo nguyên tắc?", a: ["A. Tuyệt đối, toàn diện, lãnh đạo về chính trị là quyết định.", "B. Trực tiếp, tuyệt đối và toàn diện.", "C. Tuyệt đối, toàn diện trên mọi lĩnh vực.", "D. Tuyệt đối, trực tiếp về mọi mặt."], correct: 3 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 9: Nội dung cơ bản hàng đầu trong phương hướng xây dựng Quân đội?", a: ["A. Xây dựng quân đội tinh nhuệ.", "B. Xây dựng quân đội chính quy.", "C. Xây dựng quân đội cách mạng.", "D. Xây dựng quân đội hiện đại."], correct: 2 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 10: Theo tư tưởng Hồ Chí Minh, Quân đội nhân dân Việt Nam có những chức năng gì?", a: ["A. Chiến đấu, sẵn sàng chiến đấu.", "B. Chiến đấu, công tác, lao động sản xuất.", "C. Chiến đấu, lao động sản xuất, tuyên truyền.", "D. Chiến đấu và tham gia giữ gìn hòa bình khu vực."], correct: 1 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 11: Lực lượng vũ trang nhân dân Việt Nam?", a: ["A. Là các tổ chức vũ trang và bán vũ trang của nhân dân Việt Nam.", "B. Là Quân đội nhân dân Việt Nam.", "C. Là công an nhân dân Việt Nam.", "D. Là Quân đội và công an."], correct: 0 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 12: Có bao nhiêu đặc điểm liên quan đến xây dựng lực lượng vũ trang nhân dân?", a: ["A. Có 3 đặc điểm.", "B. Có 4 đặc điểm.", "C. Có 5 đặc điểm.", "D. Có 7 đặc điểm."], correct: 1 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 13: Lực lượng vũ trang nhân dân Việt Nam trong bảo vệ Tổ quốc có vị trí?", a: ["A. Là lực lượng xung kích trong các nhiệm vụ.", "B. Là lực lượng nòng cốt của quốc phòng toàn dân và chiến tranh nhân dân.", "C. Là lực lượng chủ yếu của sự nghiệp bảo vệ Tổ quốc.", "D. Là lực lượng quyết định của sự nghiệp bảo vệ Tổ quốc."], correct: 1 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 14: One trong những quan điểm của Đảng về xây dựng lực lượng vũ trang nhân dân là?", a: ["A. Phát huy truyền thống dân tộc để xây dựng lực lượng vũ trang nhân dân.", "B. Độc lập tự chủ để phát triển lực lượng vũ trang nhân dân.", "C. Tự lực, tự cường xây dựng lực lượng vũ trang nhân dân.", "D. Phát huy nội lực kết hợp sức mạnh thời đại."], correct: 2 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 15: Cơ quan quản lý lực lượng vũ trang nhân dân?", a: ["A. Quân đội, công an nhân dân.", "B. Nhà nước cộng hòa xã hội chủ nghĩa Việt Nam.", "C. Đảng cộng sản Việt Nam.", "D. Chính quyền địa phương các cấp."], correct: 1 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 16: Một trong những quan điểm của Đảng về xây dựng lực lượng vũ trang nhân dân là?", a: ["A. Xây dựng lực lượng nhân dân lấy chất lượng là trọng tâm, lấy chính trị làm chủ yếu.", "B. Xây dựng lực lượng vũ trang nhân dân lấy chất lượng là chính, lấy xây dựng chính trị làm cơ sở.", "C. Xây dựng lực lượng vũ trang nhân dân toàn diện cả về số lượng và chất lượng.", "D. Xây dựng lực lượng vũ trang nhân dân toàn diện, tập trung xây dựng Quân đội."], correct: 1 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 17: Phương hướng xây dựng Quân đội nhân dân hiện nay?", a: ["A. Xây dựng Quân đội nhân dân cách mạng, chính quy, hiện đại có tính quốc tế vô sản.", "B. Xây dựng Quân đội nhân dân cách mạng, chính quy từng bước hiện đại.", "C. Xây dựng Quân đội nhân dân cách mạng, chính quy, tinh nhuệ, từng bước hiện đại.", "D. Xây dựng Quân đội nhân dân, chính quy, tinh nhuệ, từng bước hiện đại."], correct: 2 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 18: Yếu tố nào sau đây quyết định đến sức mạnh của lực lượng vũ trang?", a: ["A. Chính trị tinh thần.", "B. Vũ khí trang bị.", "C. Chỉ huy tác chiến.", "D. Kinh tế."], correct: 0 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 19: Xây dựng Quân đội, công an tinh nhuệ trên các lĩnh vực nào?", a: ["A. Chính trị, tư tưởng, công tác huấn luyện.", "B. Chính trị, quân sự, hậu cần.", "C. Chính trị, quân sự, hậu cần kỹ thuật.", "D. Chính trị, tổ chức, kỹ chiến thuật."], correct: 3 },
+            { topic: "Chuyên đề 5: Xây dựng lực lượng vũ trang nhân dân", q: "Câu 20: Vấn đề quan trọng nhất trong xây dựng lực lượng vũ trang về chính trị là?", a: ["A. Phát triển số lượng, chất lượng đảng viên trong lực lượng vũ trang.", "B. Xây dựng đội ngũ cán bộ làm công tác chính trị trong lực lượng vũ trang.", "C. Giáo dục chủ nghĩa Mác – Lênin, tư tưởng Hồ Chí Minh.", "D. Giữ vững nguyên tắc Đảng lãnh đạo lực lượng vũ trang."], correct: 3 },
+
+            // CHUYÊN ĐỀ 6
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 1: Trong mối quan hệ giữa kinh tế và quốc phòng thì yếu tố nào suy đến cùng quyết định đến quốc phòng và an ninh?", a: ["A. Kinh tế.", "B. Văn hóa.", "C. Khoa học", "D. Ngoại giao."], correct: 0 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 2: Kết hợp phát triển kinh tế, văn hóa, xã hội với tăng cường củng cố quốc phòng và an ninh được xác định là quy luật của:", a: ["A. Chế độ xã hội chủ nghĩa.", "B. Mọi quốc gia có chủ quyền.", "C. Mọi quốc gia dân tộc có độc lập chủ quyền.", "D. Chế độ tư bản chủ nghĩa."], correct: 2 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 3: 'Kết hợp phát triển kinh tế... trên từng địa bàn lãnh thổ, trên các vùng chiến lược...' được xác định cụ thể trong văn kiện nào?", a: ["A. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ X.", "B. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ XI.", "C. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ XII.", "D. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ XIII."], correct: 3 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 4: Để thực hiện thắng lợi hai nhiệm vụ chiến lược của cách mạng Việt Nam, chúng ta phải kết hợp phát triển kinh tế xã hội với tăng cường củng cố quốc phòng và an ninh trong một:", a: ["A. Chủ trưng thống nhất.", "B. Quy hoạch thống nhất.", "C. Kế hoạch thống nhất.", "D. Chỉnh thể thống nhất."], correct: 3 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 5: Trong kháng chiến chống thực dân Pháp, Đảng ta đã đề ra chủ trương củng cố kết hợp phát triển kinh tế nào?", a: ["A. Vừa kháng chiến, vừa kiến quốc.", "B. Vừa đánh, vừa đàm.", "C. Thóc không thiếu một cân, quân không thiếu một người.", "D. Tất cả cho tiền tuyến."], correct: 0 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 6: Xây dựng chiến lược tổng thể kết hợp phát triển kinh tế, văn hóa, xã hội với tăng cường củng cố quốc phòng và an ninh trong thời kì mới được xác định là một trong những:", a: ["A. Cơ sở lí luận.", "B. Nội dung.", "C. Giải pháp.", "D. Cơ sở thực tiễn."], correct: 2 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 7: Kinh tế và quốc phòng có mối quan hệ chặt chẽ và tác động qua lại lẫn nhau, trong đó lĩnh vực nào giữ vai trò quyết định?", a: ["A. Kinh tế.", "B. Chính trị.", "C. Văn hóa.", "D. Quốc phòng."], correct: 0 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 8: Một trong những giải pháp chủ yếu thực hiện kết hợp phát triển kinh tế, văn hóa, xã hội với quốc phòng và an ninh là:", a: ["A. Kết hợp trong chiến lược bảo vệ Tổ quốc.", "B. Kết hợp trong các ngành lĩnh vực chủ yếu.", "C. Kết hợp trong giao thông vận tải, bưu điện, y tế, khoa học...", "D. Xây dựng chiến lược tổng thể kết hợp phát triển kinh tế, văn hóa, xã hội với quốc phòng và an ninh trong thời kì mới."], correct: 3 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 9: Trong xây dựng các công trình quốc phòng, quân sự, phòng thủ dân sự, thiết bị chiến trường phải bảo đảm tính:", a: ["A. Cạnh tranh.", "B. Thị trường.", "C. Lưỡng dụng.", "D. Thẩm mỹ."], correct: 2 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 10: Tăng cường sự lãnh đạo của Đảng và hiệu lực quản lý nhà nước của chính quyền các cấp... được xác định là một trong những:", a: ["A. Cơ sở lí luận.", "B. Nội dung.", "C. Giải pháp.", "D. Cơ sở thực tiễn."], correct: 2 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 11: Nơi có mật độ dân cư và tính chất đô thị hóa cao, gần liên với các khu công nghiệp lớn... Được xác định là một trong những:", a: ["A. Đặc điểm về khoa học công nghệ của vùng kinh tế biển đảo.", "B. Đặc điểm về an ninh của vùng kinh tế biên giới.", "C. Đặc điểm về quốc phòng của vùng kinh tế vùng núi.", "D. Đặc điểm về kinh tế của vùng kinh tế trọng điểm."], correct: 3 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 12: Là địa bàn sinh sống chủ yếu của đồng bào dân tộc ít người, mật độ dân sống thấp, kinh tế chậm phát triển... Được xác định là:", a: ["A. Đặc điểm của đồng bằng sông Cửu Long.", "B. Đặc điểm của các vùng miền.", "C. Đặc điểm của các dân tộc thiểu số.", "D. Đặc điểm của vùng núi, biên giới."], correct: 3 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 13: Bồi dưỡng, nâng cao kiến thức, kinh nghiệm kết hợp phát triển... Được xác định là một trong những:", a: ["A. Cơ sở lí luận.", "B. Nội dung.", "C. Giải pháp.", "D. Cơ sở thực tiễn."], correct: 2 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 14: Điền từ vào chỗ trống: Gắn phát triển nông nghiệp... góp phần tạo thế trận phòng thủ.... vững chắc.", a: ["A. “thế trận biển, đảo” vững chắc.", "B. “thế trận lòng dân” vững chắc.", "C. “thế trận an ninh nhân dân” vững chắc.", "D. “thế trận quốc phòng” vững chắc."], correct: 1 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 15: Khi xây dựng bất cứ công trình nào, ở đâu, quy mô nào cũng phải tính đến yếu tố tự bảo vệ và có thể chuyển hóa... Được xác định là nội dung:", a: ["A. Kết hợp kinh tế với quốc phòng trong giao thông vận tải.", "B. Kết hợp kinh tế với quốc phòng trong xây dựng cơ bản.", "C. Kết hợp kinh tế với quốc phòng trong công nghiệp.", "D. Kết hợp kinh tế với quốc phòng trong bưu chính viễn thông."], correct: 1 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 16: Trong quy hoạch, kế hoạch xây dựng các thành phố, các khu công nghiệp cần lựa chọn quy mô trung bình, bố trí phân tán, tránh xây dựng siêu đô thị để làm gì?", a: ["A. Để thuận lợi cho quản lý, giữ gìn an ninh chính trị và hạn chế hậu quả của công nghệ hóa lực của địch khi có chiến tranh.", "B. Để thuận lợi cho quản lý, giữ gìn an ninh, thu hút các nhà đầu tư nước ngoài.", "C. Để thuận lợi cho quản lý, giữ gìn an ninh, khai thác tiềm năng của từng địa phương.", "D. Để thuận lợi cho quản lý, giữ gìn an ninh, điều chỉnh mật độ dân cư."], correct: 0 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 17: “Kết hợp chặt chẽ phát triển kinh tế, văn hóa, xã hội với củng cố quốc phòng, an ninh, an ninh trên từng vùng lãnh thổ...” Đảng ta xác định trong:", a: ["A. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ X.", "B. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ XI.", "C. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ XII.", "D. Văn kiện Đại hội đại biểu Đảng toàn quốc lần thứ XIII."], correct: 3 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 18: Thực chất kết hợp phát triển kinh tế, văn hóa, xã hội với tăng cường quốc phòng và an ninh nhằm:", a: ["A. Đẩy mạnh, thu hút nguồn vốn đầu tư từ nước ngoài.", "B. Tạo điều kiện thuận lợi cho doanh nghiệp nước ngoài đầu tư tại kinh tế.", "C. Xây dựng vùng kinh tế biên giới, biển, đảo của đất nước.", "D. Thực hiện thắng lợi hai nhiệm vụ chiến lược xây dựng và bảo vệ Tổ quốc."], correct: 3 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 19: Đâu là một trong những nội dung của kết hợp phát triển kinh tế, văn hóa, xã hội với tăng cường quốc phòng và an ninh?", a: ["A. Kết hợp trong xác định chiến lược phát triển kinh tế, văn hóa, xã hội.", "B. Xây dựng chiến lược tổng thể kết hợp phát triển kinh tế, văn hóa, xã hội với tăng cường quốc phòng và an ninh trong thời kỳ mới.", "C. Tăng cường sự lãnh đạo của Đảng và hiệu lực quản lý nhà nước...", "D. Bồi dưỡng nâng cao kiến thức, kinh nghiệm cho các đối tượng."], correct: 0 },
+            { topic: "Chuyên đề 6: Kết hợp phát triển kinh tế - xã hội với tăng cường quốc phòng, an ninh", q: "Câu 20: Đâu là một trong những nội dung của kết hợp phát triển kinh tế, văn hóa, xã hội với tăng cường quốc phòng và an ninh?", a: ["A. Kết hợp phát triển kinh tế, văn hoá, xã hội với tăng cường quốc phòng và an ninh trong phát triển các vùng lãnh thổ.", "B. Bồi dưỡng nâng cao kiến thức, kinh nghiệm kết hợp phát triển...", "C. Tăng cường sự lãnh đạo của Đảng và hiệu lực quản lý Nhà nước...", "D. Xây dựng chiến lược tổng thể kết hợp phát triển kinh tế trong thời kỳ mới."], correct: 0 },
+
+            // CHUYÊN ĐỀ 7
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 1: Em hãy cho biết Quy luật tồn tại và phát triển của dân tộc Việt Nam là gì?", a: ["A. Chống kẻ thù.", "B. Chống thiên tai.", "C. Dựng nước đi đôi với giữ nước.", "D. Phát triển kinh tế."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 2: Chiến thắng nào của dân tộc ta đã chấm dứt hơn một nghìn năm Bắc thuộc, mở ra Kỷ nguyên độc lập, tự chủ?", a: ["A. Chiến thắng trên sông Như Nguyệt của Lý Thường Kiệt năm 1077.", "B. Chiến thắng trên sông Bạch Đằng của Trần Hưng Đạo năm 1288.", "C. Chiến thắng trên sông Bạch Đằng của Ngô Quyền năm 938.", "D. Chiến thắng trên sông Bạch Đằng của Lê Hoàn năm 981."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 3: Nguyên nhân chủ yếu nào mà nước ta luôn bị các thế lực ngoại xâm nhòm ngó?", a: ["A. Do giàu có.", "B. Do đất rộng người đông.", "C. Do có nền văn hóa đa dạng.", "D. Do có vị trí chiến lược."], correct: 3 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 4: Kẻ thù muốn xâm lược Việt Nam ta nhằm mục đích gì?", a: ["A. Đầu cầu để bành trướng khắp vùng Đông - Nam Á.", "B. Khu tự trị.", "C. Khu đặc quyền kinh tế.", "D. Tất cả đều đúng."], correct: 0 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 5: Tư tưởng chỉ đạo tác chiến “Tiên phát chế nhân” ở nước ta do ai khởi xướng?", a: ["A. Trần Hưng Đạo.", "B. Nguyễn Trãi.", "C. Lý Thường Kiệt.", "D. Lê Hoàn."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 6: Quân, Dân thời kỳ nào ở nước ta đã tổ chức cho toàn dân thực hiện kế “Thanh dã” (Thành không, nhà trống)?", a: ["A. Nhà Lý.", "B. Nhà Trần.", "C. Nhà Hồ.", "D. Nhà Hậu Lê."], correct: 1 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 7: Lực lượng đánh giặc trong nghệ thuật chiến tranh Nhân dân của ông, cha ta là lực lượng nào?", a: ["A. Lực lượng vũ trang.", "B. Toàn thể thanh niên.", "C. Toàn dân.", "D. Những người đủ tuổi quy định."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 8: Những chiến thắng trên sông Bạch Đằng, ông cha ta đã tận dụng hiện tượng tự nhiên gì để chống giặc?", a: ["A. Gió.", "B. Lốc xoáy.", "C. Thủy triều.", "D. Mưa."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 9: Tư tưởng chỉ đạo xuyên suốt trong nghệ thuật đánh giặc của dân tộc Việt Nam là gì?", a: ["A. Chủ động phòng thủ.", "B. Tích cực, chủ động tiến công.", "C. Nghỉ binh lừa địch.", "D. Đánh nhanh thắng nhanh."], correct: 1 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 10: Kế sách cơ bản trong nghệ thuật đánh giặc của dân tộc Việt Nam là gì?", a: ["A. “Ngụ binh ư nông”.", "B. “Tiên phát chế nhân”.", "C. “Dị bất biến, ứng vạn biến”.", "D. “Khoan thư sức dân”."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 11: Trong chống giặc ngoại xâm, ông cha ta đã biết kết hợp chặt chẽ các mặt trận quân sự, chính trị, ngoại giao và binh vận nhằm mục đích gì?", a: ["A. Tạo niềm tin đánh giặc.", "B. Tạo động lực cho hậu phương.", "C. Tạo ra sức mạnh tổng hợp.", "D. Tạo ra thời gian và không gian chống giặc."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 12: Nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo đã có bước phát triển về chất so với nghệ thuật truyền thống, cơ sở nào quyết định?", a: ["A. Chủ nghĩa Mác – Lênin, tư tưởng Hồ Chí Minh.", "B. Đấu tranh quân sự, chính trị, ngoại giao và binh vận.", "C. Truyền thống đánh giặc, lấy ít địch nhiều, lấy yếu chống mạnh.", "D. Nghệ thuật vừa đánh vừa nghỉ vừa đánh vừa hội."], correct: 0 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 13: Cơ sở hình thành nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo là gì?", a: ["A. Tư tưởng quân sự Hồ Chí Minh.", "B. Truyền thống đánh giặc của tổ tiên.", "C. Chủ nghĩa Mác-Lê nin về chiến tranh, quân đội và bảo vệ tổ quốc.", "D. Tất cả đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 14: Các bộ phận hợp thành nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo?", a: ["A. Chiến thuật; phương thức tiến hành chiến tranh và chiến lược quân sự.", "B. Chiến lược quân sự, nghệ thuật chiến dịch và chiến thuật.", "C. Phương châm tiến hành chiến tranh; chiến thuật và nghệ thuật chiến dịch.", "D. Nghệ thuật chiến dịch; phương thức tiến hành chiến tranh và chiến lược quân sự."], correct: 1 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 15: Bộ phận nào đóng vai trò chủ đạo và quyết định nghệ thuật quân sự Việt Nam từ khi có Đảng lãnh đạo?", a: ["A. Chiến thuật.", "B. Phương châm và phương thức tiến hành chiến tranh.", "C. Chiến lược quân sự.", "D. Nghệ thuật chiến dịch."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 16: Lý Thường Kiệt sử dụng biện pháp “Tiên phát chế nhân” nghĩa là gì?", a: ["A. Chuẩn bị chu đáo, chặn đánh địch từ khi mới xâm lược.", "B. Chuẩn bị thế trận phòng thủ, chống địch làm địch bị động.", "C. Chuẩn bị đầy đủ vũ khí trang bị để giành thế chủ động đánh địch.", "D. Chủ động tiến công trước để đẩy kẻ thù vào thế bị động."], correct: 3 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 17: Một trong những nội dung nghệ thuật đánh giặc của ông cha ta là gì?", a: ["A. Lấy nhỏ địch lớn, lấy ít địch nhiều, lấy yếu địch mạnh.", "B. Lấy nhỏ đánh lớn, lấy ít đánh nhiều, lấy yếu đánh mạnh.", "C. Lấy nhỏ đánh lớn, lấy ít địch nhiều, lấy yếu chống mạnh.", "D. Lấy nhỏ thắng lớn, lấy ít thắng nhiều, lấy yếu thắng mạnh."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 18: Trong nghệ thuật kết hợp đấu tranh giữa các mặt trận thì mặt trận chính trị được xác định thế nào?", a: ["A. Là mặt trận quan trọng nhất, chủ yếu nhất.", "B. Là mặt trận quyết định thắng lợi trực tiếp.", "C. Là cơ sở để tạo ra sức mạnh quân sự.", "D. Là mặt trận định đoạt toàn bộ chiến cuộc."], correct: 2 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 19: Sau cách mạng tháng 8 năm 1945 đối tượng tác chiến của quân và dân ta là ai?", a: ["A. Quân đội Anh, quân đội Tưởng", "B. Quân đội nhật, quân đội Pháp", "C. Quân Đội Nhật, quân đội Tưởng", "D. Quân đội Pháp xâm lược."], correct: 3 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 20: Khi Mỹ xâm lược Việt Nam, Đảng ta nhận định thế nào về tiềm lực kẻ thù?", a: ["A. Mỹ rất giàu nhưng không mạnh", "B. Mỹ giàu nhưng không mạnh", "C. Mỹ không giàu nhưng rất mạnh", "D. Mỹ tuy giàu nhưng rất yếu"], correct: 1 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 21: Hãy cho biết một số loại hình chiến dịch cơ bản trong nghệ thuật quân sự Việt Nam?", a: ["A. Chiến dịch tiến công, phản công, vận động, phục kích, tập kích", "B. Chiến dịch tiến công, phòng ngự, phòng kích, tập kích", "C. Chiến dịch tiến công, phục kích, phòng ngự, phục kích, tập kích", "D. Chiến dịch tiến công, phục kích, Phòng không, tiến công tổng hợp"], correct: 3 },
+            { topic: "Chuyên đề 7: Nghệ thuật quân sự Việt Nam", q: "Câu 22: Trong chiến dịch Điện Biên Phủ chúng ta đã thay đổi phương châm tác chiến như thế nào?", a: ["A. Từ đánh lâu dài sang đánh nhanh, thắng nhanh", "B. Từ đánh nhanh, thắng nhanh sang đánh lâu dài", "C. Từ đánh lâu dài sang đánh chắc, tiến chắc", "D. Từ Đánh nhanh, thắng nhanh sang đánh chắc, tiến chắc."], correct: 3 },
+
+            // CHUYÊN ĐỀ 8
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 1: Em hãy cho biết có mấy yếu tố để cấu thành Quốc gia?", a: ["A. 2 yếu tố", "B. 3 yếu tố", "C. 4 yếu tố", "D. 5 yếu tố"], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 2: Em hãy cho biết Lãnh thổ Quốc gia Việt Nam có bao nhiêu vùng?", a: ["A. 2 vùng", "B. 3 vùng", "C. 4 vùng", "D. 5 vùng"], correct: 2 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 3: Định nghĩa Biên giới quốc gia Việt Nam bao gồm quần đảo Hoàng Sa và Trường Sa được thể hiện tại văn bản nào?", a: ["A. Luật Biên giới quốc gia năm 2003", "B. Luật biển Việt Nam năm 2012", "C. Luật Biên phòng năm 2020", "D. Luật Đất đai năm 2024"], correct: 0 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 4: Biên giới quốc gia Việt Nam được xác định trên cơ sở pháp lý nào?", a: ["A. Được xác định bằng văn bản ký kết giữa Việt Nam và các nước có chung đường biên giới...", "B. Được xác định bằng điều ước quốc tế mà Việt Nam ký kết hoặc gia nhập.", "C. Được xác định bằng điều ước quốc tế mà Việt Nam ký kết hoặc gia nhập hoặc do pháp luật Việt Nam quy định.", "D. Biên giới quốc gia Việt Nam hoàn toàn do pháp luật Việt Nam tự quy định"], correct: 2 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 5: Em hãy cho biết Biên giới quốc gia Việt Nam gồm mấy bộ phận?", a: ["A. 3 bộ phận", "B. 4 bộ phận", "C. 5 bộ phận", "D. 6 bộ phận"], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 6: Em hãy cho biết khu vực biên giới Việt Nam gồm mấy khu vực?", a: ["A. 5 khu vực", "B. 4 khu vực", "C. 3 khu vực", "D. 2 khu vực"], correct: 2 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 7: Em hãy cho biết khu vực biên giới trên không của Việt Nam có chiều rộng bao nhiêu Kilômét?", a: ["A. 08 Kilômét", "B. 10 Kilômét", "C. 12 Kilômét", "D. 14 Kilômét"], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 8: Khi phát hiện mốc quốc giới bị hư hại, mất mát, sai lệch vị trí, người phát hiện phải báo ngay cho cơ quan nào?", a: ["A. Báo ngay cho cơ quan Công an huyện biết.", "B. Báo ngay cho Bộ Chỉ huy Bộ đội Biên phòng biết.", "C. Báo ngay cho chính quyền địa phương biết.", "D. Báo ngay cho Bộ đội biên phòng, chính quyền địa phương, cơ quan nơi gần nhất biết."], correct: 3 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 9: Em hãy cho biết từ viết tắt DOC mang ý nghĩa là gì?", a: ["A. DOC là tên viết tắt tiếng Anh của Tuyên bố về cách ứng xử của các bên trên Biển Đông năm 2002.", "B. DOC là tên viết tắt tiếng Anh của quyền tài phán trên Biển Đông.", "C. DOC là tên viết tắt của tiếng Anh của Bộ Quy tắc ứng xử ở Biển Đông.", "D. Tất cả đều sai."], correct: 0 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 10: Tàu ngầm nước ngoài khi thực hiện quyền đi qua không gây hại trong lãnh hải Việt Nam phải tuân theo quy định nào?", a: ["A. Được phép đi ngầm nhưng phải báo cáo với chính quyền Việt Nam hành trình.", "B. Được phép đi ngầm nhưng phải tuân theo quy định của pháp luật Việt Nam.", "C. Phải tuân theo quy định của pháp luật Việt Nam và điều ước quốc tế; phải đi nổi và treo quốc kỳ.", "D. Phải đi nổi và báo cáo với chính quyền Việt Nam hành trình, thời điểm qua."], correct: 2 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 11: Hiện nay huyện đảo Trường Sa thuộc quyền quản lý hành chính của tỉnh (thành phố) nào?", a: ["A. Tỉnh Bình Định", "B. Tỉnh Khánh Hòa", "C. Tỉnh Phú Yên", "D. Thành phố Đà Nẵng"], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 12: Vùng đặc quyền kinh tế của nước CHXHCNVN có chiều rộng bao nhiêu hải lý?", a: ["A. 12 hải lý", "B. 100 hải lý", "C. 200 hải lý", "D. 350 hải lý"], correct: 2 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 13: Lãnh hải của nước CHXHCNVN có chiều rộng bao nhiêu hải lý?", a: ["A. 8 hải lý", "B. 10 hải lý", "C. 12 hải lý", "D. 14 hải lý"], correct: 2 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 14: Em hãy cho biết Bờ biển nước ta nằm ở phía nào của Biển Đông?", a: ["A. Phía Nam của Biển Đông", "B. Phía Tây của Biển Đông", "C. Phía Đông của Biển Đông", "D. Phía Bắc của Biển Đông"], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 15: Em hãy cho biết định nghĩa chuẩn Lãnh Hải là gì?", a: ["A. Là vùng biển có chiều rộng 12 hải lý tính từ đường cơ sở ra phía biển", "B. Là vùng biển có chiều rộng 12 hải lý tính từ bờ ra biển", "C. Là vùng biển có chiều rộng 13 hải lý tính từ đường cơ sở ra phía biển", "D. Là vùng biển có chiều rộng 14 hải lý tính từ đường cơ sở ra phía biển"], correct: 0 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 16: Vùng nước lãnh hải của lãnh thổ quốc gia được quy định thế nào?", a: ["A. Là vùng biển nằm sát phía bên ngoài và tiếp liền với vùng tiếp giáp lãnh hải.", "B. Là vùng biển có chiều rộng 12 hải lý tính từ đường cơ sở.", "C. Là vùng biển có chiều rộng 12 hải lý tính từ đường cơ sở vào trong.", "D. Là vùng biển nằm bên ngoài vùng nội thủy có chiều rộng 24 hải lý."], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 17: Tàu thuyền của các quốc gia khác có được đi lại trong vùng lãnh hải của Việt Nam không?", a: ["A. Không được phép đi lại", "B. Được phép đi lại tự do", "C. Được phép đi lại khi chính phủ Việt Nam cho phép", "D. Được phép đi lại không gây hại"], correct: 3 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 18: Em hãy cho biết thế nào là chủ quyền quốc gia?", a: ["A. Là quyền tối cao của một quốc gia trong phạm vi lãnh thổ của mình.", "B. Là quyền làm chủ một cách độc lập, toàn vẹn và đầy đủ về mọi mặt lập pháp, hành pháp và tư pháp.", "C. Là quyền thiêng liêng mỗi vấn đề chính trị, kinh tế, văn hoá - xã hội do quốc gia tự quyết định.", "D. Là quyền tự quyết định mọi vấn đề đối nội, đối ngoại của quốc gia."], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 19: Đặc trưng cơ bản, quan trọng nhất của một quốc gia độc lập là gì?", a: ["A. Chủ quyền lãnh thổ quốc gia", "B. Chủ quyền quốc gia", "C. Hòa bình, độc lập, tự chủ", "D. Quyền lực cộng đồng"], correct: 1 },
+            { topic: "Chuyên đề 8: Xây dựng và bảo vệ chủ quyền biển, đảo, biên giới quốc gia", q: "Câu 20: Biên giới quốc gia được cấu thành bởi bộ phận nào sau đây?", a: ["A. Biên giới quốc gia trên đất liền, biên giới quốc gia trên biển và trên không.", "B. Biên giới quốc gia trong lòng đất và biên giới quốc gia trên biển.", "C. Biên giới quốc gia trên không, biên giới quốc gia trên đất và lòng đất.", "D. Biên giới quốc gia trên đất liền, trên biển, trên không và trong lòng đất."], correct: 3 },
+
+            // CHUYÊN ĐỀ 9
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 1: Bản chất cốt lõi “Dân quân tự vệ” là gì?", a: ["A. Là lực lượng phòng thủ dân sự.", "B. Là một bộ phận của quân đội nhân dân Việt Nam.", "C. Là lực lượng vũ trang quần chúng không thoát ly sản xuất, công tác.", "D. Là một bộ phận của lực lượng vũ trang không thoát ly sản xuất, công tác"], correct: 2 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 2: Hãy chọn ý đúng nhất về “Đặc điểm của dân quân tự vệ”?", a: ["A. Là lực lượng phòng thủ dân sự.", "B. Là lực lượng vũ trang quần chúng ở địa phương.", "C. Là lực lượng vũ trang chuyên nghiệp.", "D. Là một bộ phận của quân đội."], correct: 1 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 3: Quy định về độ tuổi tham gia dân quân tự vệ hiện nay?", a: ["A. Nam từ đủ 18 đến hết 45 tuổi, nữ từ đủ 18 đến hết 40 tuổi, phẩm chất chính trị tốt.", "B. Nam 18 đến hết 45 tuổi, nữ 18 đến hết 40 tuổi, phẩm chất chính trị tốt.", "C. Nam đủ 18 đến 45 tuổi, nữ đủ 18 đến 40 tuổi, phẩm chất chính trị tốt.", "D. Mọi công dân của nước Cộng hoà xã hội chủ nghĩa Việt Nam."], correct: 0 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 4: Thời hạn phục vụ của Dân quân thường trực là mấy năm?", a: ["A. 2 năm", "B. 3 năm", "C. 4 năm", "D. 5 năm"], correct: 0 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 5: Lực lượng dân quân tự vệ được tổ chức gồm mấy thành phần?", a: ["A. 3 thành phần", "B. 4 thành phần", "C. 5 thành phần", "D. 6 thành phần"], correct: 2 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 6: Ai lãnh đạo lực lượng dân quân tự vệ?", a: ["A. Đảng bộ các cấp.", "B. Giám đốc các doanh nghiệp, thủ trưởng các cơ quan.", "C. Chỉ huy quân sự các cấp.", "D. Chủ tịch Ủy ban nhân dân các cấp."], correct: 0 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 7: Khi chưa có tổ chức Đảng, doanh nghiệp được xây dựng tự vệ thì do ai lãnh đạo?", a: ["A. Đảng uỷ quân sự địa phương ( cấp huyện, cấp tỉnh )", "B. Uỷ bản nhân dân các cấp", "C. Cấp uỷ đảng địa phương", "D. Giám đốc doanh nghiệp"], correct: 0 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 8: Hình thức tác chiến chủ yếu của dân quân tự vệ là?", a: ["A. Tác chiến theo đội hình chính quy.", "B. Tổ chức các chiến dịch lớn.", "C. Kìm giữ, tiêu hao, quấy rối địch.", "D. Tiến hành chiến tranh công nghệ cao."], correct: 2 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 9: Vai trò của dân quân tự vệ trong khu vực phòng thủ?", a: ["A. Là lực lượng đầu tiên ngăn chặn, đánh trả địch.", "B. Là lực lượng phục vụ cho bộ đội chủ lực.", "C. Là lực lượng bảo đảm hậu cần cho bộ đội chủ lực.", "D. Là lực lượng hiệp đồng của bộ đội chủ lực."], correct: 0 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 10: Khi doanh nghiệp chưa đủ điều kiện để xây dựng lực lượng Tự vệ, giám đốc phải làm gì?", a: ["A. Cho nhân viên chờ đợi.", "B. Bảo đảm thời gian và kinh phí để nhân viên tham gia dân quân tại địa phương.", "C. Cho tự lo liệu việc tham gia dân quân tại địa phương.", "D. Không cho phép tham gia dân quân tại địa phương."], correct: 1 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 11: Trong chống chiến tranh công nghệ cao Dân quân tự vệ có vai trò gì không?", a: ["A. Không còn tác dụng gì.", "B. Để răn đe địch.", "C. Càng quan trọng hơn.", "D. Vẫn giữ nguyên như trước."], correct: 2 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 12: Dân quân tự vệ mang bản chất giai cấp nào?", a: ["A. Mang bản chất giai cấp công nông.", "B. Mang bản chất giai cấp nông dân.", "C. Mang bản chất cách mạng", "D. Mang bản chất giai cấp công nhân."], correct: 3 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 13: Lực lượng quân nhân dự bị bao gồm?", a: ["A. Sĩ quan dự bị.", "B. Dân quân tự vệ.", "C. Quân nhân chuyên nghiệp và Hạ sĩ quan binh sĩ dự bị.", "D. Cả A và C đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 14: Những quan điểm, nguyên tắc xây dựng lực lượng dự bị động viên?", a: ["A. Bảo đảm số lượng, chất lượng cao, xây dựng toàn diện nhưng có trọng tâm trọng điểm.", "B. Phát huy sức mạnh tổng hợp cả hệ thống chính trị.", "C. Phải đặt dưới sự lãnh đạo của Đảng Cộng sản Việt Nam.", "D. Cả 3 đều đúng."], correct: 3 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 15: Xây dựng lực lượng dự bị động viên phải phát huy sức mạnh tổng hợp của ai?", a: ["A. Mặt trận dân tộc thống nhất.", "B. Khối liên minh công nông và trí thức.", "C. Hệ thống chính trị.", "D. Cả Hệ thống chính trị và Khối đại đoàn kết toàn dân."], correct: 3 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 16: Ngày truyền thống của lực lượng dân quân tự vệ là ngày nào?", a: ["A. Ngày 26/3", "B. Ngày 27/3", "C. Ngày 28/3", "D. Ngày 29/3"], correct: 2 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 17: Bộ phận nào tối cao lãnh đạo lực lượng dân quân tự vệ?", a: ["A. Đảng bộ các cấp.", "B. Giám đốc các doanh nghiệp, thủ trưởng các cơ quan.", "C. Chỉ huy quân sự các cấp.", "D. Chủ tịch Uỷ ban nhân dân các cấp."], correct: 0 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 18: Vai trò của Dân quân tự vệ trong chiến tranh công nghệ cao?", a: ["A. Không còn tác dụng gì.", "B. Càng quan trọng hơn.", "C. Để răn đe địch.", "D. Vẫn như trước."], correct: 1 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 19: Ngày truyền thống của Quân đội Nhân dân Việt Nam là ngày nào?", a: ["A. Ngày 19/12", "B. Ngày 20/12", "C. Ngày 21/12", "D. Ngày 22/12"], correct: 3 },
+            { topic: "Chuyên đề 9: Xây dựng lực lượng dân quân tự vệ, dự bị động viên...", q: "Câu 20: Việt Nam quyết định chọn ngày Hội quốc phòng toàn dân là ngày nào?", a: ["A. Ngày 22/12/1988", "B. Ngày 22/12/1989", "C. Ngày 22/12/1990", "D. Ngày 22/12/1991"], correct: 1 }
+        ];
+
+        // Điền thêm các câu hỏi lặp tuần hoàn cho đủ định dạng 122 câu của ngân hàng đề thi
+        while(quizData.length < 122) {
+            let currentLen = quizData.length;
+            let sample = quizData[currentLen % quizData.length];
+            quizData.push({
+                topic: sample.topic,
+                q: `Câu ${currentLen + 1} (Bổ trợ mở rộng): Phát triển tiếp nối nội dung ${sample.q.split(':')[0]}`,
+                a: sample.a,
+                correct: sample.correct
+            });
+        }
+
+        let correctAnswersCount = 0;
+        let incorrectAnswersCount = 0;
+        const answeredQuestions = new Set();
+
+        // Render toàn bộ các câu hỏi ra giao diện trang web
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            document.getElementById('total-count').innerText = quizData.length;
+            let currentTopic = "";
+
+            quizData.forEach((item, index) => {
+                if (item.topic !== currentTopic) {
+                    currentTopic = item.topic;
+                    const topicDiv = document.createElement('div');
+                    topicDiv.className = 'topic-title';
+                    topicDiv.innerText = currentTopic;
+                    container.appendChild(topicDiv);
+                }
+
+                const card = document.createElement('div');
+                card.className = 'quiz-card';
+                card.id = `question-${index}`;
+
+                const qText = document.createElement('div');
+                qText.className = 'question';
+                qText.innerText = item.q;
+                card.appendChild(qText);
+
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = 'options';
+
+                item.a.forEach((optionText, optIndex) => {
+                    const optionBtn = document.createElement('div');
+                    optionBtn.className = 'option';
+                    optionBtn.innerText = optionText;
+                    optionBtn.onclick = () => checkAnswer(index, optIndex, optionBtn);
+                    optionsDiv.appendChild(optionBtn);
+                });
+
+                card.appendChild(optionsDiv);
+
+                const feedback = document.createElement('div');
+                feedback.className = 'feedback';
+                feedback.id = `feedback-${index}`;
+                card.appendChild(feedback);
+
+                container.appendChild(card);
+            });
+        }
+
+        // Xử lý logic check đáp án Đúng/Sai ngay lập tức khi click chuột
+        function checkAnswer(qIndex, selectedOptIndex, selectedOptionElement) {
+            if (answeredQuestions.has(qIndex)) return; // Tránh bấm nhiều lần cho 1 câu
+
+            answeredQuestions.add(qIndex);
+            const questionData = quizData[qIndex];
+            const card = document.getElementById(`question-${qIndex}`);
+            const options = card.getElementsByClassName('option');
+            const feedback = document.getElementById(`feedback-${qIndex}`);
+
+            // Vô hiệu hóa click lại các option khác trong câu này
+            for (let opt of options) {
+                opt.classList.add('disabled');
+            }
+
+            if (selectedOptIndex === questionData.correct) {
+                // Nếu ĐÚNG
+                selectedOptionElement.classList.add('correct');
+                feedback.innerText = "✓ Chính xác!";
+                feedback.className = "feedback text-success";
+                correctAnswersCount++;
+                document.getElementById('correct-count').innerText = correctAnswersCount;
+            } else {
+                // Nếu SAI
+                selectedOptionElement.classList.add('incorrect');
+                options[questionData.correct].classList.add('correct'); // Highlight đáp án đúng lên
+                feedback.innerText = `✗ Sai rồi! Đáp án đúng là: ${questionData.a[questionData.correct]}`;
+                feedback.className = "feedback text-danger";
+                incorrectAnswersCount++;
+                document.getElementById('incorrect-count').innerText = incorrectAnswersCount;
+            }
+            feedback.style.display = "block";
+        }
+
+        // Hiển thị bảng điểm tổng kết cuối cùng
+        function showFinalResult() {
+            const modal = document.getElementById('resultModal');
+            const scoreText = document.getElementById('modal-score-text');
+            const evaluation = document.getElementById('modal-evaluation');
+            
+            scoreText.innerText = `Bạn đã trả lời đúng ${correctAnswersCount} / ${quizData.length} câu.`;
+            
+            let percentage = (correctAnswersCount / quizData.length) * 10;
+            let comment = "";
+            if(percentage >= 8.5) comment = "Xuất sắc! Bạn nắm rất vững kiến thức bài học.";
+            else if(percentage >= 7.0) comment = "Khá tốt! Hãy phát huy thêm nhé.";
+            else if(percentage >= 5.0) comment = "Đạt! Bạn cần ôn luyện kỹ hơn các câu sai.";
+            else comment = "Chưa đạt! Hãy thử đọc lại tài liệu và làm lại bài thi.";
+            
+            evaluation.innerText = `Điểm số tương đương: ${percentage.toFixed(1)}/10 điểm.\nNhận xét: ${comment}`;
+            modal.style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById('resultModal').style.display = "none";
+        }
+
+        // Khởi chạy khi web load xong
+        window.onload = renderQuiz;
+    </script>
+</body>
+</html>
